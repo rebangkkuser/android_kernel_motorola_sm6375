@@ -1,0 +1,141 @@
+name: Build BakaKernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      defconfig:
+        description: Kernel defconfig target
+        required: true
+        default: vendor/holi-qgki_defconfig
+      localversion:
+        description: Kernel localversion (release suffix)
+        required: true
+        default: "-BakaKernel"
+      merge_moto_configs:
+        description: Merge Lineage/Motorola ext_config fragments
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  ARCH: arm64
+  LLVM: "1"
+  LLVM_IAS: "1"
+  CROSS_COMPILE: aarch64-linux-gnu-
+  OUT_DIR: out
+  KERNELSU_REPO: https://github.com/Baka-SU/BakaSU.git
+  KERNELSU_COMMIT: 44011d7bfb16c2a1fce585c4614128b8f10e780b
+  CLANG_REPO: https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git
+  CLANG_BRANCH: lineage-20.0
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Checkout AnyKernel3 submodule
+        run: git submodule update --init --recursive -- AnyKernel3
+
+      - name: Setup BakaSU
+        run: |
+          set -euo pipefail
+          if [ ! -d KernelSU/kernel ]; then
+            rm -rf KernelSU
+            git clone "$KERNELSU_REPO" KernelSU
+            git -C KernelSU checkout --detach "$KERNELSU_COMMIT"
+          fi
+          if [ ! -e drivers/kernelsu ]; then
+            ln -sfn ../KernelSU/kernel drivers/kernelsu
+          fi
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl \
+            device-tree-compiler flex git kmod libelf-dev libssl-dev \
+            lz4 openssl python3 rsync unzip xz-utils zip zstd
+
+      - name: Setup clang
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$CLANG_BRANCH" "$CLANG_REPO" "$RUNNER_TEMP/clang"
+          CLANG_BIN="$(find "$RUNNER_TEMP/clang" -maxdepth 6 \( -type f -o -type l \) -name clang -print -quit)"
+          [ -n "$CLANG_BIN" ] || { echo "clang not found" >&2; exit 1; }
+          CLANG_DIR="$(dirname "$CLANG_BIN")"
+          echo "$CLANG_DIR" >> "$GITHUB_PATH"
+          "$CLANG_BIN" --version
+
+      - name: Configure kernel
+        env:
+          DEFCONFIG: ${{ inputs.defconfig }}
+          LOCALVERSION: ${{ inputs.localversion }}
+          MERGE_MOTO_CONFIGS: ${{ inputs.merge_moto_configs }}
+        run: |
+          set -euo pipefail
+
+          make O="$OUT_DIR" ARCH="$ARCH" LLVM="$LLVM" LLVM_IAS="$LLVM_IAS" \
+            CROSS_COMPILE="$CROSS_COMPILE" "$DEFCONFIG"
+
+          if [ "$MERGE_MOTO_CONFIGS" = "true" ]; then
+            scripts/kconfig/merge_config.sh -m -O "$OUT_DIR" "$OUT_DIR/.config" \
+              arch/arm64/configs/vendor/ext_config/lineage_moto-holi.config \
+              arch/arm64/configs/vendor/ext_config/moto-holi.config \
+              arch/arm64/configs/vendor/ext_config/moto-holi-bangkk.config
+          fi
+
+          scripts/config --file "$OUT_DIR/.config" --set-str LOCALVERSION "$LOCALVERSION"
+          scripts/config --file "$OUT_DIR/.config" -d CC_WERROR
+
+          make O="$OUT_DIR" ARCH="$ARCH" LLVM="$LLVM" LLVM_IAS="$LLVM_IAS" \
+            CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
+
+          grep -E '^CONFIG_(LOCALVERSION|KSU|KSU_SUSFS|CC_WERROR)' "$OUT_DIR/.config" || true
+
+      - name: Build kernel and modules
+        run: |
+          set -euo pipefail
+
+          make -j"$(nproc)" O="$OUT_DIR" ARCH="$ARCH" LLVM="$LLVM" LLVM_IAS="$LLVM_IAS" \
+            CROSS_COMPILE="$CROSS_COMPILE"
+
+          make -j"$(nproc)" O="$OUT_DIR" ARCH="$ARCH" LLVM="$LLVM" LLVM_IAS="$LLVM_IAS" \
+            CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$PWD/modout" modules_install
+
+      - name: Package AnyKernel3
+        run: |
+          set -euo pipefail
+
+          REL="$(make -s O="$OUT_DIR" ARCH="$ARCH" LLVM="$LLVM" LLVM_IAS="$LLVM_IAS" \
+            CROSS_COMPILE="$CROSS_COMPILE" kernelrelease)"
+          echo "Kernel release: $REL"
+
+          cp "$OUT_DIR/arch/arm64/boot/Image" AnyKernel3/Image
+
+          SRC="modout/lib/modules/$REL"
+          cp "$OUT_DIR/modules.order" "$SRC/" 2>/dev/null || true
+
+          mkdir -p AnyKernel3/modules/vendor/lib/modules
+          (
+            cd AnyKernel3
+            ./place-modules.sh "$PWD/../$SRC" modules/vendor/lib/modules /vendor/lib/modules
+          )
+
+          ZIP="BakaKernel-${REL}.zip"
+          rm -f "$ZIP"
+          (cd AnyKernel3 && zip -r9 "../$ZIP" . -x ".git/*" -x ".git*")
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BakaKernel
+          path: BakaKernel-*.zip
+          if-no-files-found: error

@@ -1,0 +1,4 @@
+[submodule "AnyKernel3"]
+	path = AnyKernel3
+	url = https://github.com/samw662/AnyKernel3.git
+	branch = bangkk
