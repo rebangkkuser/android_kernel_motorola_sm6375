@@ -25,8 +25,6 @@ env:
   LLVM_IAS: "1"
   CROSS_COMPILE: aarch64-linux-gnu-
   OUT_DIR: out
-  KERNELSU_REPO: https://github.com/Baka-SU/BakaSU.git
-  KERNELSU_COMMIT: 44011d7bfb16c2a1fce585c4614128b8f10e780b
   CLANG_REPO: https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git
   CLANG_BRANCH: lineage-20.0
 
@@ -39,22 +37,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          submodules: recursive
           fetch-depth: 1
 
-      - name: Checkout AnyKernel3 submodule
-        run: git submodule update --init --recursive -- AnyKernel3
-
-      - name: Setup BakaSU
+      - name: Verify submodules
         run: |
           set -euo pipefail
-          if [ ! -d KernelSU/kernel ]; then
-            rm -rf KernelSU
-            git clone "$KERNELSU_REPO" KernelSU
-            git -C KernelSU checkout --detach "$KERNELSU_COMMIT"
-          fi
-          if [ ! -e drivers/kernelsu ]; then
-            ln -sfn ../KernelSU/kernel drivers/kernelsu
-          fi
+          test -d KernelSU/kernel
+          test -f AnyKernel3/place-modules.sh
+          test -e drivers/kernelsu
 
       - name: Install dependencies
         run: |
