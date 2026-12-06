@@ -186,6 +186,13 @@ extern int __qcom_scm_config_set_ice_key(struct device *dev, uint32_t index,
 extern int __qcom_scm_clear_ice_key(struct device *dev, uint32_t index,
 				    unsigned int food);
 
+#define QCOM_SCM_ES_INVALIDATE_ICE_KEY		0x03
+extern int __qcom_scm_ice_invalidate_key(struct device *dev, u32 index);
+extern int __qcom_scm_ice_set_key(struct device *dev, u32 index,
+				  dma_addr_t key_phys,
+				  u32 key_size, enum qcom_scm_ice_cipher cipher,
+				  u32 data_unit_size);
+
 #define QCOM_SCM_SVC_HDCP			0x11
 #define QCOM_SCM_HDCP_INVOKE			0x01
 extern int __qcom_scm_hdcp_req(struct device *dev,
