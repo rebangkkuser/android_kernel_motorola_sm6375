@@ -11,6 +11,13 @@
 #include "core.h"
 #include "queue.h"
 
+void mmc_crypto_set_initial_state(struct mmc_host *host)
+{
+	/* Reset might clear all keys, so reprogram all the keys. */
+	if (host->caps2 & MMC_CAP2_CRYPTO)
+		keyslot_manager_reprogram_all_keys(host->ksm);
+}
+
 void mmc_crypto_setup_queue(struct mmc_host *host, struct request_queue *q)
 {
 	if (host->caps2 & MMC_CAP2_CRYPTO)
