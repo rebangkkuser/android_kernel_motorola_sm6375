@@ -10,8 +10,6 @@
 # Normal rules (sorted alphabetically)
 #
 .*
-!.github/
-!.github/workflows/
 *.a
 *.asn1.[ch]
 *.bin
@@ -155,8 +153,3 @@ arch/arm/boot/dts/vendor
 #Ignoring Android.bp link file
 #
 Android.bp
-
-# BakaKernel build outputs
-/out/
-/modout/
-/BakaKernel-*.zip

@@ -2,7 +2,3 @@
 	path = AnyKernel3
 	url = https://github.com/samw662/AnyKernel3.git
 	branch = bangkk
-[submodule "KernelSU"]
-	path = KernelSU
-	url = https://github.com/Baka-SU/BakaSU.git
-	branch = main
