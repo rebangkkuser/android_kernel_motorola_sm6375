@@ -20,6 +20,7 @@
 #include <linux/if_ether.h>
 #include <linux/ieee80211.h>
 #include <linux/net.h>
+#include <linux/android_kabi.h>
 #include <net/regulatory.h>
 
 /**
@@ -268,19 +269,6 @@ struct ieee80211_he_obss_pd {
 	bool enable;
 	u8 min_offset;
 	u8 max_offset;
-};
-
-/**
- * struct cfg80211_he_bss_color - AP settings for BSS coloring
- *
- * @color: the current color.
- * @disabled: is the feature disabled.
- * @partial: define the AID equation.
- */
-struct cfg80211_he_bss_color {
-	u8 color;
-	bool disabled;
-	bool partial;
 };
 
 /**
@@ -615,7 +603,6 @@ struct vif_params {
  *	with the get_key() callback, must be in little endian,
  *	length given by @seq_len.
  * @seq_len: length of @seq.
- * @vlan_id: vlan_id for VLAN group key (if nonzero)
  * @mode: key install mode (RX_TX, NO_TX or SET_TX)
  */
 struct key_params {
@@ -623,7 +610,6 @@ struct key_params {
 	const u8 *seq;
 	int key_len;
 	int seq_len;
-	u16 vlan_id;
 	u32 cipher;
 	enum nl80211_key_mode mode;
 };
@@ -648,34 +634,6 @@ struct cfg80211_chan_def {
 	u32 center_freq2;
 	struct ieee80211_edmg edmg;
 	u16 freq1_offset;
-};
-
-/**
- * struct cfg80211_tid_cfg - TID specific configuration
- * @config_override: Flag to notify driver to reset TID configuration
- *	of the peer.
- * @tids: bitmap of TIDs to modify
- * @mask: bitmap of attributes indicating which parameter changed,
- *	similar to &nl80211_tid_config_supp.
- * @noack: noack configuration value for the TID
- */
-struct cfg80211_tid_cfg {
-	bool config_override;
-	u8 tids;
-	u32 mask;
-	enum nl80211_tid_config noack;
-};
-
-/**
- * struct cfg80211_tid_config - TID configuration
- * @peer: Station's MAC address
- * @n_tid_conf: Number of TID specific configurations to be applied
- * @tid_conf: Configuration change info
- */
-struct cfg80211_tid_config {
-	const u8 *peer;
-	u32 n_tid_conf;
-	struct cfg80211_tid_cfg tid_conf[];
 };
 
 /**
@@ -947,6 +905,8 @@ struct cfg80211_crypto_settings {
 	const u8 *psk;
 	const u8 *sae_pwd;
 	u8 sae_pwd_len;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -993,6 +953,8 @@ struct cfg80211_beacon_data {
 	size_t probe_resp_len;
 	size_t lci_len;
 	size_t civicloc_len;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 struct mac_address {
@@ -1071,7 +1033,6 @@ enum cfg80211_ap_settings_flags {
  * @twt_responder: Enable Target Wait Time
  * @flags: flags, as defined in enum cfg80211_ap_settings_flags
  * @he_obss_pd: OBSS Packet Detection settings
- * @he_bss_color: BSS Color settings
  */
 struct cfg80211_ap_settings {
 	struct cfg80211_chan_def chandef;
@@ -1100,7 +1061,8 @@ struct cfg80211_ap_settings {
 	bool twt_responder;
 	u32 flags;
 	struct ieee80211_he_obss_pd he_obss_pd;
-	struct cfg80211_he_bss_color he_bss_color;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -1130,6 +1092,8 @@ struct cfg80211_csa_settings {
 	bool radar_required;
 	bool block_tx;
 	u8 count;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 #define CFG80211_MAX_NUM_DIFFERENT_CHANNELS 10
@@ -1209,7 +1173,6 @@ struct sta_txpwr {
  *	(bitmask of BIT(%NL80211_STA_FLAG_...))
  * @listen_interval: listen interval or -1 for no change
  * @aid: AID or zero for no change
- * @vlan_id: VLAN ID for station (if nonzero)
  * @peer_aid: mesh peer AID or zero for no change
  * @plink_action: plink action to take
  * @plink_state: set the peer link state for a station
@@ -1246,7 +1209,6 @@ struct station_parameters {
 	u32 sta_modify_mask;
 	int listen_interval;
 	u16 aid;
-	u16 vlan_id;
 	u16 peer_aid;
 	u8 supported_rates_len;
 	u8 plink_action;
@@ -1271,6 +1233,8 @@ struct station_parameters {
 	u16 airtime_weight;
 	struct sta_txpwr txpwr;
 	const struct ieee80211_he_6ghz_capa *he_6ghz_capa;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -1614,6 +1578,8 @@ struct station_info {
 	u32 fcs_err_count;
 
 	u32 airtime_link_metric;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 #if IS_ENABLED(CONFIG_CFG80211)
@@ -1860,6 +1826,8 @@ struct mesh_config {
 	enum nl80211_mesh_power_mode power_mode;
 	u16 dot11MeshAwakeWindowDuration;
 	u32 plink_timeout;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -1909,6 +1877,8 @@ struct mesh_setup {
 	struct cfg80211_bitrate_mask beacon_rate;
 	bool userspace_handles_dfs;
 	bool control_port_over_nl80211;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -2041,6 +2011,8 @@ struct cfg80211_scan_request {
 	struct cfg80211_scan_info info;
 	bool notified;
 	bool no_cck;
+
+	ANDROID_KABI_RESERVE(1);
 
 	/* keep last */
 	struct ieee80211_channel *channels[0];
@@ -2188,6 +2160,8 @@ struct cfg80211_sched_scan_request {
 	bool nl_owner_dead;
 	struct list_head list;
 
+	ANDROID_KABI_RESERVE(1);
+
 	/* keep last */
 	struct ieee80211_channel *channels[0];
 };
@@ -2310,6 +2284,8 @@ struct cfg80211_bss {
 
 	u8 bssid_index;
 	u8 max_bssid_indicator;
+
+	ANDROID_KABI_RESERVE(1);
 
 	u8 priv[0] __aligned(sizeof(void *));
 };
@@ -2434,6 +2410,8 @@ struct cfg80211_assoc_request {
 	const u8 *fils_kek;
 	size_t fils_kek_len;
 	const u8 *fils_nonces;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -2532,6 +2510,8 @@ struct cfg80211_ibss_params {
 	struct ieee80211_ht_cap ht_capa_mask;
 	struct key_params *wep_keys;
 	int wep_tx_key;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -2646,6 +2626,8 @@ struct cfg80211_connect_params {
 	size_t fils_erp_rrk_len;
 	bool want_1x;
 	struct ieee80211_edmg edmg;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -2709,17 +2691,6 @@ enum wiphy_params_flags {
  * @cache_id: 2-octet cache identifier advertized by a FILS AP identifying the
  *	scope of PMKSA. This is valid only if @ssid_len is non-zero (may be
  *	%NULL).
- * @pmk_lifetime: Maximum lifetime for PMKSA in seconds
- *	(dot11RSNAConfigPMKLifetime) or 0 if not specified.
- *	The configured PMKSA must not be used for PMKSA caching after
- *	expiration and any keys derived from this PMK become invalid on
- *	expiration, i.e., the current association must be dropped if the PMK
- *	used for it expires.
- * @pmk_reauth_threshold: Threshold time for reauthentication (percentage of
- *	PMK lifetime, dot11RSNAConfigPMKReauthThreshold) or 0 if not specified.
- *	Drivers are expected to trigger a full authentication instead of using
- *	this PMKSA for caching when reassociating to a new BSS after this
- *	threshold to generate a new PMK before the current one expires.
  */
 struct cfg80211_pmksa {
 	const u8 *bssid;
@@ -2729,8 +2700,6 @@ struct cfg80211_pmksa {
 	const u8 *ssid;
 	size_t ssid_len;
 	const u8 *cache_id;
-	u32 pmk_lifetime;
-	u8 pmk_reauth_threshold;
 };
 
 /**
@@ -3091,6 +3060,8 @@ struct cfg80211_nan_func {
 	u8 num_rx_filters;
 	u8 instance_id;
 	u64 cookie;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -3251,6 +3222,8 @@ struct cfg80211_pmsr_ftm_result {
 	    dist_avg_valid:1,
 	    dist_variance_valid:1,
 	    dist_spread_valid:1;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -3430,8 +3403,6 @@ struct cfg80211_update_owe_info {
  * @set_default_key: set the default key on an interface
  *
  * @set_default_mgmt_key: set the default management frame key on an interface
-
- * @set_default_beacon_key: set the default Beacon frame key on an interface
  *
  * @set_rekey_data: give the data necessary for GTK rekeying to the driver
  *
@@ -3732,10 +3703,6 @@ struct cfg80211_update_owe_info {
  *
  * @probe_mesh_link: Probe direct Mesh peer's link quality by sending data frame
  *	and overrule HWMP path selection algorithm.
- * @set_tid_config: TID specific configuration, this can be peer or BSS specific
- *	This callback may sleep.
- * @reset_tid_config: Reset TID specific configuration for the peer, for the
- *	given TIDs. This callback may sleep.
  */
 struct cfg80211_ops {
 	int	(*suspend)(struct wiphy *wiphy, struct cfg80211_wowlan *wow);
@@ -3769,9 +3736,6 @@ struct cfg80211_ops {
 	int	(*set_default_mgmt_key)(struct wiphy *wiphy,
 					struct net_device *netdev,
 					u8 key_index);
-	int	(*set_default_beacon_key)(struct wiphy *wiphy,
-					  struct net_device *netdev,
-					  u8 key_index);
 
 	int	(*start_ap)(struct wiphy *wiphy, struct net_device *dev,
 			    struct cfg80211_ap_settings *settings);
@@ -4059,10 +4023,11 @@ struct cfg80211_ops {
 				   struct cfg80211_update_owe_info *owe_info);
 	int	(*probe_mesh_link)(struct wiphy *wiphy, struct net_device *dev,
 				   const u8 *buf, size_t len);
-	int     (*set_tid_config)(struct wiphy *wiphy, struct net_device *dev,
-				  struct cfg80211_tid_config *tid_conf);
-	int	(*reset_tid_config)(struct wiphy *wiphy, struct net_device *dev,
-				    const u8 *peer, u8 tids);
+
+	ANDROID_KABI_RESERVE(1);
+	ANDROID_KABI_RESERVE(2);
+	ANDROID_KABI_RESERVE(3);
+	ANDROID_KABI_RESERVE(4);
 };
 
 /*
@@ -4423,6 +4388,8 @@ struct wiphy_vendor_command {
 		      unsigned long *storage);
 	const struct nla_policy *policy;
 	unsigned int maxattr;
+
+	ANDROID_KABI_RESERVE(1);
 };
 
 /**
@@ -4480,21 +4447,6 @@ struct cfg80211_pmsr_capabilities {
 };
 
 /**
- * struct wiphy_iftype_akm_suites - This structure encapsulates supported akm
- * suites for interface types defined in @iftypes_mask. Each type in the
- * @iftypes_mask must be unique across all instances of iftype_akm_suites.
- *
- * @iftypes_mask: bitmask of interfaces types
- * @akm_suites: points to an array of supported akm suites
- * @n_akm_suites: number of supported AKM suites
- */
-struct wiphy_iftype_akm_suites {
-	u16 iftypes_mask;
-	const u32 *akm_suites;
-	int n_akm_suites;
-};
-
-/**
  * struct wiphy - wireless hardware description
  * @reg_notifier: the driver's regulatory notification callback,
  *	note that if your driver uses wiphy_apply_custom_regulatory()
@@ -4506,16 +4458,8 @@ struct wiphy_iftype_akm_suites {
  * @signal_type: signal type reported in &struct cfg80211_bss.
  * @cipher_suites: supported cipher suites
  * @n_cipher_suites: number of supported cipher suites
- * @akm_suites: supported AKM suites. These are the default AKMs supported if
- *	the supported AKMs not advertized for a specific interface type in
- *	iftype_akm_suites.
+ * @akm_suites: supported AKM suites
  * @n_akm_suites: number of supported AKM suites
- * @iftype_akm_suites: array of supported akm suites info per interface type.
- *	Note that the bits in @iftypes_mask inside this structure cannot
- *	overlap (i.e. only one occurrence of each type is allowed across all
- *	instances of iftype_akm_suites).
- * @num_iftype_akm_suites: number of interface types for which supported akm
- *	suites are specified separately.
  * @retry_short: Retry limit for short frames (dot11ShortRetryLimit)
  * @retry_long: Retry limit for long frames (dot11LongRetryLimit)
  * @frag_threshold: Fragmentation threshold (dot11FragmentationThreshold);
@@ -4675,13 +4619,6 @@ struct wiphy_iftype_akm_suites {
  *	@support_mbssid must be set for this to have any effect.
  *
  * @pmsr_capa: peer measurement capabilities
- *
- * @tid_config_support: describes the per-TID config support that the
- *	device has
- * @tid_config_support.vif: bitmap of attributes (configurations)
- *	supported by the driver for each vif
- * @tid_config_support.peer: bitmap of attributes (configurations)
- *	supported by the driver for each peer
  */
 struct wiphy {
 	/* assign these fields before you register the wiphy */
@@ -4728,9 +4665,6 @@ struct wiphy {
 
 	int n_akm_suites;
 	const u32 *akm_suites;
-
-	const struct wiphy_iftype_akm_suites *iftype_akm_suites;
-	unsigned int num_iftype_akm_suites;
 
 	u8 retry_short;
 	u8 retry_long;
@@ -4829,9 +4763,7 @@ struct wiphy {
 
 	const struct cfg80211_pmsr_capabilities *pmsr_capa;
 
-	struct {
-		u64 peer, vif;
-	} tid_config_support;
+	ANDROID_KABI_RESERVE(1);
 
 	char priv[0] __aligned(NETDEV_ALIGN);
 };
@@ -5125,6 +5057,9 @@ struct wireless_dev {
 	struct list_head pmsr_list;
 	spinlock_t pmsr_lock;
 	struct work_struct pmsr_free_wk;
+
+	ANDROID_KABI_RESERVE(1);
+	ANDROID_KABI_RESERVE(2);
 };
 
 static inline u8 *wdev_address(struct wireless_dev *wdev)
@@ -5423,11 +5358,8 @@ unsigned int ieee80211_get_mesh_hdrlen(struct ieee80211s_hdr *meshhdr);
  */
 int ieee80211_data_to_8023_exthdr(struct sk_buff *skb, struct ethhdr *ehdr,
 				  const u8 *addr, enum nl80211_iftype iftype,
-				  u8 data_offset);
+				  u8 data_offset, bool is_amsdu);
 
-int ieee80211_data_to_8023_exthdr_bool(struct sk_buff *skb, struct ethhdr *ehdr,
-				       const u8 *addr, enum nl80211_iftype iftype,
-				       u8 data_offset, bool is_amsdu);
 /**
  * ieee80211_data_to_8023 - convert an 802.11 data frame to 802.3
  * @skb: the 802.11 data frame
@@ -5438,7 +5370,7 @@ int ieee80211_data_to_8023_exthdr_bool(struct sk_buff *skb, struct ethhdr *ehdr,
 static inline int ieee80211_data_to_8023(struct sk_buff *skb, const u8 *addr,
 					 enum nl80211_iftype iftype)
 {
-	return ieee80211_data_to_8023_exthdr(skb, NULL, addr, iftype, 0);
+	return ieee80211_data_to_8023_exthdr(skb, NULL, addr, iftype, 0, false);
 }
 
 /**
