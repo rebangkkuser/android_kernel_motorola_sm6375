@@ -29,3 +29,33 @@ https://github.com/rebangkkuser/android_kernel_motorola_sm6375/issues
 ## License
 
 Licensed under the GPL-2.0 license (Linux kernel license).
+
+
+## Compilling
+First, make defconfig on this repository.
+```bash
+make defconfig
+```
+Now, rename localversion and active auto git hash (Optional)
+```bash
+scripts/config --set-str LOCALVERSION "-moto-android12-5.4"
+scripts/config --enable CONFIG_LOCALVERSION_AUTO
+# Garants that the kernel uses your .config
+make olddefconfig
+```
+now, JUST BUILD!
+```bash
+make OUT=out
+```
+Modules (obrigatory if flashed on a ROM. fastboot boot didn't care. Optional if you just use fastboot boot)
+```bash
+make modules
+```
+
+The output will be
+`out/vmlinux`
+maybe `out/vmlinuz`
+`Image`
+maybe `out/Image.gz`
+
+You can use AnyKernel3 to make this a flashable kernel.
