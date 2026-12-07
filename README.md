@@ -29,7 +29,7 @@ https://github.com/rebangkkuser/android_kernel_motorola_sm6375/issues
 ## License
 
 Licensed under the GPL-2.0 license (Linux kernel license).
-
+See the [LICENSE](LICENSE) file for more information.
 
 ## Compilling
 First, make defconfig on this repository.
@@ -59,3 +59,4 @@ The output will be
 - maybe `out/Image.gz`
 
 You can use AnyKernel3 to make this a flashable kernel.
+Or if you want a boot.img, use magiskboot (will have no recovery, because the Motorola SM6375 series uses Recovery-on-boot)
