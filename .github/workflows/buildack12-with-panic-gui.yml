@@ -1,4 +1,3 @@
-
 name: Compilar Kernel e Empacotar AnyKernel3
 
 on:
@@ -48,7 +47,19 @@ jobs:
           scripts/config --file .config \
             --enable CONFIG_LOCALVERSION_AUTO
 
-          make ARCH=arm64 LLVM=-14 CROSS_COMPILE=aarch64-linux-gnu- OUT=out olddefconfig
+          # Diagnóstico de kernel panic
+          scripts/config --file .config \
+            --enable CONFIG_PRINTK \
+            --enable CONFIG_PANIC_ON_OOPS \
+            --set-val CONFIG_PANIC_TIMEOUT 20
+
+          # Atualizar configuração
+          make ARCH=arm64 LLVM=-14 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            OUT=out olddefconfig
+
+          # Conferir configurações aplicadas
+          grep -E 'CONFIG_(PRINTK|PANIC_ON_OOPS|PANIC_TIMEOUT)=' out/.config
 
       - name: Compilar kernel e módulos
         run: |
