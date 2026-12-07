@@ -45,11 +45,12 @@ make olddefconfig
 ```
 now, JUST BUILD!
 ```bash
+mkdir -p out
 make OUT=out
 ```
 Modules (obrigatory if flashed on a ROM. fastboot boot didn't care. Optional if you just use fastboot boot)
 ```bash
-make modules
+make OUT=out modules
 ```
 
 The output will be
