@@ -53,9 +53,9 @@ make modules
 ```
 
 The output will be
-`out/vmlinux`
-maybe `out/vmlinuz`
-`Image`
-maybe `out/Image.gz`
+- `out/vmlinux`
+- maybe `out/vmlinuz`
+- `out/Image`
+- maybe `out/Image.gz`
 
 You can use AnyKernel3 to make this a flashable kernel.
