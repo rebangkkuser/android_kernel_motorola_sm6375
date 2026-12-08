@@ -33,17 +33,17 @@ See the [LICENSE](LICENSE) file for more information.
 
 ## Building
 
+Host requirements: Linux x86_64 (Debian/Ubuntu recommended), 4 cores, 16 GB RAM and at least 30 GB of free disk.
+
+Building on Termux/Android is not supported.
+
 Target release:
 
 ```text
 5.4.302-moto-android12-5.4
 ```
 
-Do not build on Termux. Run the steps below inside a GitHub Codespace created from this repository and the `android12-5.4` branch.
-
-Recommended machine: 4 cores / 16 GB RAM / 32 GB disk.
-
-### 1. Install dependencies
+### 1. Install the dependencies
 
 ```bash
 sudo apt update
@@ -55,45 +55,78 @@ sudo apt install -y \
 export PATH=/usr/lib/llvm-14/bin:$PATH
 ```
 
+If clang 14 is not available in your distribution, use the AOSP prebuilt clang (`clang-r416183b`) and put its `bin` directory first in `PATH`.
+
 ### 2. Define the build variables
 
+Run these commands from the kernel root:
+
 ```bash
-cd /workspaces/android_kernel_motorola_sm6375
+export ARCH=arm64
+export CROSS_COMPILE=aarch64-linux-gnu-
+export LLVM=1
+export LLVM_IAS=1
+export KCFLAGS="-D__ANDROID_COMMON_KERNEL__"
+
+# Keeps the release string exact and avoids the "+" suffix from setlocalversion
+export LOCALVERSION=""
 
 export KREL="5.4.302-moto-android12-5.4"
-export MAKEARGS="O=out ARCH=arm64 LLVM=1 CROSS_COMPILE=aarch64-linux-gnu- EXTRAVERSION=-moto-android12-5.4"
+export MAKEARGS="O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- EXTRAVERSION=-moto-android12-5.4"
 ```
 
-The `EXTRAVERSION` override produces exactly `5.4.302-moto-android12-5.4`.
+The `EXTRAVERSION` override replaces the Makefile value (`-android12-5.4`) and produces:
+
+```text
+5.4.302-moto-android12-5.4
+```
 
 ### 3. Generate the configuration
+
+Do not use `make defconfig`: it generates a generic configuration without the Holi/bangkk options.
+
+Use the vendor QGKI defconfig:
 
 ```bash
 make $MAKEARGS vendor/holi-qgki_defconfig
 ```
 
-Merge the Motorola/bangkk and Lineage fragments:
+Merge the Motorola/bangkk fragments. The order matters: later files override earlier ones.
 
 ```bash
 scripts/kconfig/merge_config.sh -m -O out out/.config \
+  arch/arm64/configs/vendor/ext_config/moto-holi.config \
   arch/arm64/configs/vendor/ext_config/moto-holi-bangkk.config \
+  arch/arm64/configs/vendor/ext_config/holi_consolidate.config \
+  arch/arm64/configs/vendor/ext_config/holi_debug.config \
+  arch/arm64/configs/vendor/ext_config/debug-holi.config \
   arch/arm64/configs/vendor/ext_config/debug-holi-bangkk.config \
   arch/arm64/configs/vendor/ext_config/lineage_moto-holi.config
 ```
 
-The base config sets `CONFIG_LOCALVERSION="-moto"`. Clear it so `-moto` is not duplicated:
+For a `user` (release) build, omit the debug/consolidate fragments:
+
+```text
+holi_consolidate.config
+holi_debug.config
+debug-holi.config
+debug-holi-bangkk.config
+```
+
+The fragments set `CONFIG_LOCALVERSION`, so clear it after merging. `scripts/config` already adds the `CONFIG_` prefix; do not pass `CONFIG_...` as the option name.
 
 ```bash
 scripts/config --file out/.config --set-str LOCALVERSION ""
+scripts/config --file out/.config -d LOCALVERSION_AUTO
 ```
 
-Optional: enable F2FS compression to test the ACK12 port:
+Optional: enable F2FS compression to test the ACK12 port.
 
 ```bash
 scripts/config --file out/.config -e F2FS_FS_COMPRESSION
 ```
 
-Finalize the config:
+Finalize the configuration:
 
 ```bash
 make $MAKEARGS olddefconfig
@@ -111,19 +144,19 @@ Expected output:
 5.4.302-moto-android12-5.4
 ```
 
-Also check:
+Also verify that `LOCALVERSION` is empty:
 
 ```bash
 grep '^CONFIG_LOCALVERSION=' out/.config
 ```
 
-It must be empty:
+Expected:
 
 ```text
 CONFIG_LOCALVERSION=""
 ```
 
-### 4. Build
+### 4. Build the kernel
 
 ```bash
 make -j$(nproc) $MAKEARGS Image modules
@@ -138,17 +171,17 @@ out/arch/arm64/boot/Image
 ### 5. Install the modules
 
 ```bash
-rm -rf /workspaces/modules-staging
+rm -rf modules-staging
 
 make -j$(nproc) $MAKEARGS \
-  INSTALL_MOD_PATH=/workspaces/modules-staging \
+  INSTALL_MOD_PATH="$PWD/modules-staging" \
   modules_install
 ```
 
 Check the release directory:
 
 ```bash
-ls /workspaces/modules-staging/lib/modules/
+ls modules-staging/lib/modules/
 ```
 
 Expected:
@@ -160,33 +193,35 @@ Expected:
 ### 6. Package with AnyKernel3
 
 ```bash
-cd /workspaces
+KERNEL_DIR="$PWD"
+
+cd ..
 git clone --depth=1 -b bangkk \
   https://github.com/rebangkkuser/AnyKernel3.git
 
-cd /workspaces/android_kernel_motorola_sm6375
+cd "$KERNEL_DIR"
 
-cp out/arch/arm64/boot/Image /workspaces/AnyKernel3/Image
+cp out/arch/arm64/boot/Image ../AnyKernel3/Image
 
-mkdir -p /workspaces/AnyKernel3/vendor_ramdisk/lib/modules
-cp -a /workspaces/modules-staging/lib/modules/. \
-  /workspaces/AnyKernel3/vendor_ramdisk/lib/modules/
+mkdir -p ../AnyKernel3/vendor_ramdisk/lib/modules
+cp -a modules-staging/lib/modules/. \
+  ../AnyKernel3/vendor_ramdisk/lib/modules/
 
-ls -la /workspaces/AnyKernel3/vendor_ramdisk/lib/modules/5.4.302-moto-android12-5.4
+ls -la ../AnyKernel3/vendor_ramdisk/lib/modules/5.4.302-moto-android12-5.4
 ```
 
 Create the flashable ZIP:
 
 ```bash
-cd /workspaces/AnyKernel3
+cd ../AnyKernel3
 
-zip -r9 /workspaces/AnyKernel3-bangkk.zip . -x '*.git*'
+zip -r9 ../AnyKernel3-bangkk.zip . -x '*.git*'
 ```
 
 Output:
 
 ```text
-/workspaces/AnyKernel3-bangkk.zip
+../AnyKernel3-bangkk.zip
 ```
 
 ### 7. Flash
@@ -202,6 +237,8 @@ The `bangkk` branch installs:
 
 ### Notes
 
+- Use `O=out`, not `OUT=out`. The kernel Makefile only understands `O=`.
+- Do not enable `CONFIG_LOCALVERSION_AUTO` for a release build; it appends the git hash.
 - `CONFIG_F2FS_FS_COMPRESSION` is not enabled by default in `holi-qgki_defconfig`; the optional step above enables it for testing.
 - `CONFIG_QCA_CLD_WLAN=m` comes from `lineage_moto-holi.config`. Without that fragment, Wi-Fi is not built.
 - The release string must match between `Image` and the installed modules. Every `make` command above uses the same `EXTRAVERSION`.
