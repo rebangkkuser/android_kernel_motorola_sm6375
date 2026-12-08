@@ -40,8 +40,10 @@ Building on Termux/Android is not supported.
 Target release:
 
 ```text
-5.4.302-moto-android12-5.4
+5.4.302-moto-android12-5.4-g<hash>
 ```
+
+`<hash>` is the short (12-character) hash of the commit being built.
 
 ### 1. Install the dependencies
 
@@ -68,17 +70,13 @@ export LLVM=1
 export LLVM_IAS=1
 export KCFLAGS="-D__ANDROID_COMMON_KERNEL__"
 
-# Keeps the release string exact and avoids the "+" suffix from setlocalversion
-export LOCALVERSION=""
-
-export KREL="5.4.302-moto-android12-5.4"
 export MAKEARGS="O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- EXTRAVERSION=-moto-android12-5.4"
 ```
 
-The `EXTRAVERSION` override replaces the Makefile value (`-android12-5.4`) and produces:
+The `EXTRAVERSION` override replaces the Makefile value (`-android12-5.4`). The commit hash is appended by `CONFIG_LOCALVERSION_AUTO`, resulting in:
 
 ```text
-5.4.302-moto-android12-5.4
+5.4.302-moto-android12-5.4-g<hash>
 ```
 
 ### 3. Generate the configuration
@@ -113,11 +111,11 @@ debug-holi.config
 debug-holi-bangkk.config
 ```
 
-The fragments set `CONFIG_LOCALVERSION`, so clear it after merging. `scripts/config` already adds the `CONFIG_` prefix; do not pass `CONFIG_...` as the option name.
+The fragments set `CONFIG_LOCALVERSION`, so clear it after merging and enable automatic git hash suffix. `scripts/config` already adds the `CONFIG_` prefix; do not pass `CONFIG_...` as the option name.
 
 ```bash
 scripts/config --file out/.config --set-str LOCALVERSION ""
-scripts/config --file out/.config -d LOCALVERSION_AUTO
+scripts/config --file out/.config -e LOCALVERSION_AUTO
 ```
 
 Optional: enable F2FS compression to test the ACK12 port.
@@ -132,29 +130,39 @@ Finalize the configuration:
 make $MAKEARGS olddefconfig
 ```
 
-Verify the release before building:
+Verify the release before building and save it:
 
 ```bash
-make $MAKEARGS kernelrelease
+KREL="$(make -s $MAKEARGS kernelrelease)"
+echo "$KREL"
 ```
 
-Expected output:
+Expected output (example):
 
 ```text
-5.4.302-moto-android12-5.4
+5.4.302-moto-android12-5.4-g97e28a63d123
 ```
 
-Also verify that `LOCALVERSION` is empty:
+The suffix must match the current commit:
 
 ```bash
-grep '^CONFIG_LOCALVERSION=' out/.config
+git rev-parse --short=12 HEAD
+```
+
+Also verify that `LOCALVERSION` is empty and the hash suffix is enabled:
+
+```bash
+grep -E '^CONFIG_LOCALVERSION(=|_AUTO)' out/.config
 ```
 
 Expected:
 
 ```text
 CONFIG_LOCALVERSION=""
+CONFIG_LOCALVERSION_AUTO=y
 ```
+
+For a clean release name, commit any tracked changes before building. A dirty tree adds `-dirty` to the release.
 
 ### 4. Build the kernel
 
@@ -184,10 +192,10 @@ Check the release directory:
 ls modules-staging/lib/modules/
 ```
 
-Expected:
+Expected: the exact `$KREL` value, for example:
 
 ```text
-5.4.302-moto-android12-5.4
+5.4.302-moto-android12-5.4-g97e28a63d123
 ```
 
 ### 6. Package with AnyKernel3
@@ -207,7 +215,7 @@ mkdir -p ../AnyKernel3/vendor_ramdisk/lib/modules
 cp -a modules-staging/lib/modules/. \
   ../AnyKernel3/vendor_ramdisk/lib/modules/
 
-ls -la ../AnyKernel3/vendor_ramdisk/lib/modules/5.4.302-moto-android12-5.4
+ls -la "../AnyKernel3/vendor_ramdisk/lib/modules/$KREL"
 ```
 
 Create the flashable ZIP:
@@ -238,8 +246,9 @@ The `bangkk` branch installs:
 ### Notes
 
 - Use `O=out`, not `OUT=out`. The kernel Makefile only understands `O=`.
-- Do not enable `CONFIG_LOCALVERSION_AUTO` for a release build; it appends the git hash.
+- Keep `CONFIG_LOCALVERSION_AUTO=y`; it appends the 12-character git hash to the release.
+- The release string must match between `Image` and the installed modules. Use the captured `$KREL` when packaging.
+- A dirty tree adds `-dirty` to the release; commit tracked changes before building.
 - `CONFIG_F2FS_FS_COMPRESSION` is not enabled by default in `holi-qgki_defconfig`; the optional step above enables it for testing.
 - `CONFIG_QCA_CLD_WLAN=m` comes from `lineage_moto-holi.config`. Without that fragment, Wi-Fi is not built.
-- The release string must match between `Image` and the installed modules. Every `make` command above uses the same `EXTRAVERSION`.
 - If the build fails, keep the last part of the log and fix it before creating the ZIP.
