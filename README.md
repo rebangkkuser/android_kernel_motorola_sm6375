@@ -250,5 +250,5 @@ The `bangkk` branch installs:
 - The release string must match between `Image` and the installed modules. Use the captured `$KREL` when packaging.
 - A dirty tree adds `-dirty` to the release; commit tracked changes before building.
 - `CONFIG_F2FS_FS_COMPRESSION` is not enabled by default in `holi-qgki_defconfig`; the optional step above enables it for testing.
-- `CONFIG_QCA_CLD_WLAN=m` comes from `lineage_moto-holi.config`. Without that fragment, Wi-Fi is not built.
+- `CONFIG_QCA_CLD_WLAN=m` is set in `moto-holi-bangkk.config` and also in `lineage_moto-holi.config`. Without one of those fragments, Wi-Fi is not built.
 - If the build fails, keep the last part of the log and fix it before creating the ZIP.
